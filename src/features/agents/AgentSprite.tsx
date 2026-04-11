@@ -1,6 +1,8 @@
-import React from 'react';
-import { Group, Rect, Text } from 'react-konva';
+import React, { forwardRef } from 'react';
+import { Group, Image as KonvaImage, Rect, Text } from 'react-konva';
 import type { Agent } from '../../types/agent';
+import { useImage } from '../../hooks/useImageLoader';
+import Konva from 'konva';
 
 interface AgentSpriteProps {
   agent: Agent;
@@ -8,46 +10,112 @@ interface AgentSpriteProps {
   isSelected?: boolean;
 }
 
-export const AgentSprite: React.FC<AgentSpriteProps> = ({ agent, onClick, isSelected }) => {
-  // 상태별 색상 매핑
-  const getAgentColor = (status: string) => {
-    switch (status) {
-      case 'Working': return '#10b981'; // Emerald
-      case 'Walking': return '#f59e0b'; // Amber
-      case 'Thinking': return '#8b5cf6'; // Violet
-      case 'Meeting': return '#ec4899'; // Pink
-      default: return '#6366f1'; // Indigo (Idle)
-    }
-  };
-
-  const getAgentEmoji = (role: string) => {
-    switch (role) {
-      case 'PM': return '📋';
-      case 'Architect': return '📐';
-      case 'Developer': return '💻';
-      case 'QA': return '🔍';
-      default: return '🤖';
-    }
-  };
-
-  return (
-    <Group x={agent.position.x} y={agent.position.y} onClick={onClick} onTouchStart={onClick}>
-      {isSelected && (
-        <Rect x={-5} y={-5} width={42} height={42} stroke="#3b82f6" strokeWidth={2} cornerRadius={6} />
-      )}
-      
-      {/* 캐릭터 본체 (상태 색상) */}
-      <Rect width={32} height={32} fill={getAgentColor(agent.status)} cornerRadius={4} shadowBlur={4} shadowColor="rgba(0,0,0,0.5)" />
-      
-      {/* 역할 아이콘 */}
-      <Text x={0} y={8} text={getAgentEmoji(agent.role)} fontSize={16} width={32} align="center" />
-      
-      {/* 닉네임 박스 */}
-      <Rect x={-8} y={35} width={48} height={14} fill="rgba(0,0,0,0.7)" cornerRadius={3} />
-      <Text y={38} text={agent.name} fill="white" fontSize={9} align="center" width={32} />
-      
-      {/* 상태 텍스트 (Walking일 때 약간 강조) */}
-      <Text y={51} text={agent.status} fill={agent.status === 'Walking' ? '#fcd34d' : '#cbd5e1'} fontSize={9} fontStyle="bold" align="center" width={32} />
-    </Group>
-  );
+// 캐릭터별 스프라이트 시트 내 크롭 좌표 (1024x1024 시트, 4열x2행 레이아웃)
+// 상단 행 사용: 각 캐릭터 약 256x512 영역
+const CHARACTER_CROPS: Record<string, { x: number; y: number; width: number; height: number }> = {
+  PM:        { x: 10,   y: 30,  width: 230, height: 460 },  // 파란 블레이저 여성
+  Architect: { x: 260,  y: 30,  width: 230, height: 460 },  // 안경 오렌지 후디 남성
+  Developer: { x: 515,  y: 30,  width: 230, height: 460 },  // 보라색 머리 여성
+  QA:        { x: 768,  y: 30,  width: 230, height: 460 },  // 빨간 재킷 남성
 };
+
+const DISPLAY_W = 32;
+const DISPLAY_H = 48;
+
+export const AgentSprite = forwardRef<Konva.Group, AgentSpriteProps>(
+  ({ agent, onClick, isSelected }, ref) => {
+    const [charImage] = useImage('/assets/characters.png', true);
+
+    const crop = CHARACTER_CROPS[agent.role] || CHARACTER_CROPS.PM;
+
+    const isWorking = agent.status === 'Working';
+    const isWalking = agent.status === 'Walking';
+
+    return (
+      <Group
+        ref={ref}
+        x={agent.position.x}
+        y={agent.position.y}
+        onClick={onClick}
+        onTouchStart={onClick}
+        name="sortable"
+      >
+        {/* 선택 표시 */}
+        {isSelected && (
+          <Rect
+            x={-DISPLAY_W / 2 - 4}
+            y={-DISPLAY_H + 8}
+            width={DISPLAY_W + 8}
+            height={DISPLAY_H + 8}
+            stroke="#3b82f6"
+            strokeWidth={2}
+            cornerRadius={4}
+            dash={[4, 4]}
+          />
+        )}
+
+        {/* 그림자 */}
+        <Rect
+          x={-10}
+          y={2}
+          width={20}
+          height={6}
+          fill="rgba(0,0,0,0.3)"
+          cornerRadius={10}
+        />
+
+        {/* 말풍선 */}
+        {agent.bubbleMessage && (
+          <Group y={-DISPLAY_H - 20}>
+            <Rect x={-50} y={0} width={100} height={18} fill="white" cornerRadius={6} stroke="#94a3b8" strokeWidth={1} shadowBlur={3} shadowOpacity={0.15} />
+            <Rect x={-3} y={16} width={6} height={6} fill="white" rotation={45} />
+            <Text x={-50} y={3} text={agent.bubbleMessage} fill="#1e293b" fontSize={8} align="center" width={100} fontStyle="bold" />
+          </Group>
+        )}
+
+        {/* 캐릭터 그룹 (바운스 & 방향 적용) */}
+        <Group name="characterGroup" scaleX={agent.facing === 'left' ? -1 : 1}>
+          <Group name="bounceGroup" y={isWorking ? 4 : 0}>
+            {charImage ? (
+              <KonvaImage
+                image={charImage}
+                x={-DISPLAY_W / 2}
+                y={-DISPLAY_H}
+                width={DISPLAY_W}
+                height={DISPLAY_H}
+                crop={crop}
+                imageSmoothingEnabled={false}
+              />
+            ) : (
+              /* 이미지 로딩 전 폴백 */
+              <>
+                <Rect x={-11} y={-DISPLAY_H + 14} width={22} height={18} fill="#6366f1" cornerRadius={4} />
+                <Rect x={-8} y={-DISPLAY_H + 30} width={16} height={12} fill="#6366f1" cornerRadius={2} />
+              </>
+            )}
+          </Group>
+        </Group>
+
+        {/* 닉네임 */}
+        <Group y={8}>
+          <Rect x={-26} y={0} width={52} height={14} fill="rgba(0,0,0,0.75)" cornerRadius={3} />
+          <Text x={-26} y={2.5} text={agent.name} fill="white" fontSize={9} align="center" width={52} wrap="none" fontFamily="'Press Start 2P', monospace" />
+        </Group>
+
+        {/* 상태 */}
+        <Text
+          x={-40}
+          y={24}
+          text={agent.status}
+          fill={isWalking ? '#fcd34d' : isWorking ? '#34d399' : '#94a3b8'}
+          fontSize={8}
+          fontStyle="bold"
+          align="center"
+          width={80}
+          wrap="none"
+          fontFamily="'Press Start 2P', monospace"
+        />
+      </Group>
+    );
+  }
+);
