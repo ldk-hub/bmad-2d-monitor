@@ -31,3 +31,21 @@ AI 하네스 엔지니어링과 BMAD 방법론이 적용된 **픽셀 아트 가�
 - **2D Engine:** Konva.js (Canvas API wrapper)
 - **State:** Zustand (Real-time sync)
 - **Styling:** Tailwind CSS
+
+---
+
+## ✨ AI MONITOR - 2D Pixel RPG Virtual Office
+
+![AI Monitor Preview](public/assets/preview.png)
+
+단순한 상태 모니터링 대시보드를 버리고, 생동감 넘치는 **16-bit 픽셀 아트 가상 오피스**로 탈바꿈했습니다.
+
+### 🌟 Key Features
+- **High-Fidelity Office Layout**: 직사각형으로 렌더링되던 가구를 실제 픽셀 아트 이미지 모델(나무 책상, 모니터, 화분 등)과 **Y-Sorting(깊이 정렬) 기법**을 통해 완전한 입체감을 가진 2.5D 오피스로 구현했습니다.
+- **Sprite-Centric Engine**: 요원들은 60FPS로 극도로 부드럽게 돌아가는 Konva 자체 애니메이션 루프를 통해 호흡하고(`Idle`), 일하고(`Working`), 걷는(`Walking`) 등 유기적인 상태 변화를 보여줍니다.
+- **Autonomous FSM AI**: 목적 없이 배회하던 요원들이 각자의 역할을 부여받아 책상에 가서 앉거나, 정수기로 커피를 마시러 가는 목적 지향적(Goal-Oriented) 이동을 수행합니다.
+- **Always-On Dashboard**: 요원을 클릭해야만 볼 수 있던 정보들을 개편하여, 우측 뷰파인더(사이드바)에 4명의 모든 활동 내역(CPU/MEM/상태/Task/로그)을 **클릭 없이 실시간으로 동시에** 파악할 수 있도록 진정한 의미의 모니터링 패널로 업그레이드했습니다.
+- **Chroma Background Removal**: 커스텀 이미지 로더를 구현하여 캐릭터 스프라이트에 포함된 무채색(체커보드) 패턴의 배경 픽셀만 수학적으로 추출하여 완벽하게 알파(투명) 처리하는 기법을 적용했습니다.
+
+### 📚 References
+- 캐릭터 애니메이션 및 픽셀 오피스 영감: [pablodelucca/pixel-agents](https://github.com/pablodelucca/pixel-agents)
